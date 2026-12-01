@@ -1,0 +1,40 @@
+[Unit]
+Description=statediff dashboard - local read-only web UI
+Documentation=file:/usr/local/share/statediff/README.md
+After=network.target statediff.service
+Wants=statediff.service
+
+[Service]
+Type=simple
+EnvironmentFile=-/etc/statediff/statediff.conf
+# Fallback if the config file is absent; DASH_ADDR in the config overrides it.
+Environment=DASH_ADDR=127.0.0.1:8787
+
+ExecStart=/usr/local/bin/statediff serve \
+  --addr ${DASH_ADDR} \
+  --state /var/lib/statediff/state.json \
+  --log /var/log/statediff/alerts.jsonl
+
+Restart=on-failure
+RestartSec=5
+KillSignal=SIGTERM
+TimeoutStopSec=10
+
+# --- Hardening (reads root-owned state/log; loopback only) ---
+NoNewPrivileges=true
+ProtectClock=true
+ProtectKernelLogs=true
+ProtectControlGroups=true
+ProtectHostname=true
+RestrictRealtime=true
+RestrictSUIDSGID=true
+LockPersonality=true
+MemoryDenyWriteExecute=true
+RestrictNamespaces=true
+SystemCallArchitectures=native
+# Reachable only from this machine.
+IPAddressAllow=localhost
+IPAddressDeny=any
+
+[Install]
+WantedBy=multi-user.target

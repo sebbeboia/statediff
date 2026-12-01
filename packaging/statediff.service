@@ -1,0 +1,54 @@
+[Unit]
+Description=statediff - live system-state change monitor
+Documentation=file:/usr/local/share/statediff/README.md
+After=network.target
+Wants=network.target
+
+[Service]
+Type=simple
+# Tunables live here; edit and `systemctl restart statediff`. The leading "-"
+# means the service still starts if the file is absent.
+EnvironmentFile=-/etc/statediff/statediff.conf
+# Fallback defaults used when the config file is absent or a key is unset;
+# any key set in statediff.conf overrides these (EnvironmentFile wins).
+Environment=INTERVAL=60s
+Environment=ROOTS=/etc,/bin,/sbin,/usr/bin,/usr/sbin,/usr/local,/opt
+Environment=IGNORE=comm:kworker
+
+# Creates/owns /var/lib/statediff and /var/log/statediff automatically.
+StateDirectory=statediff
+StateDirectoryMode=0750
+LogsDirectory=statediff
+LogsDirectoryMode=0750
+
+ExecStart=/usr/local/bin/statediff watch \
+  --interval ${INTERVAL} \
+  --roots ${ROOTS} \
+  --ignore ${IGNORE} \
+  --state /var/lib/statediff/state.json \
+  --log /var/log/statediff/alerts.jsonl
+
+Restart=on-failure
+RestartSec=5
+# Send SIGTERM on stop; the daemon shuts down cleanly on it.
+KillSignal=SIGTERM
+TimeoutStopSec=15
+
+# --- Hardening ---
+# Deliberately light: statediff's job is to OBSERVE the whole system, so
+# sandboxing that hides parts of /proc or the filesystem is intentionally avoided
+# (no ProtectProc/ProtectHome/PrivateTmp/ProtectSystem=strict).
+NoNewPrivileges=true
+ProtectClock=true
+ProtectKernelLogs=true
+ProtectControlGroups=true
+ProtectHostname=true
+RestrictRealtime=true
+RestrictSUIDSGID=true
+LockPersonality=true
+MemoryDenyWriteExecute=true
+RestrictNamespaces=true
+SystemCallArchitectures=native
+
+[Install]
+WantedBy=multi-user.target

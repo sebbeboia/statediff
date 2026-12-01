@@ -1,0 +1,7 @@
+# build output
+/statediff
+
+# signing keys and captured snapshots (machine-specific)
+*.key
+*.key.pub
+*.snapshot.json
